@@ -1,0 +1,71 @@
+# Run:  promtool test rules deploy/config/prometheus/tests/slo_alerts_test.yml   (from deploy/config/prometheus)
+rule_files:
+  - ../rules/slo.rules.yml
+  - ../rules/alerts.rules.yml
+evaluation_interval: 1m
+
+tests:
+  # 1. Healthy traffic: nothing fires.
+  - name: healthy-no-alerts
+    interval: 1m
+    input_series:
+      - { series: 'app_requests_total{service="gateway",route="/api/checkout",status_code="200"}', values: "0+600x40" }
+      - { series: 'app_request_duration_seconds_count{service="gateway",route="/api/checkout"}', values: "0+600x40" }
+      - { series: 'app_request_duration_seconds_bucket{service="gateway",route="/api/checkout",le="0.3"}', values: "0+600x40" }
+      - { series: 'app_request_duration_seconds_bucket{service="gateway",route="/api/checkout",le="+Inf"}', values: "0+600x40" }
+    alert_rule_test:
+      - { eval_time: 30m, alertname: CheckoutAvailabilityFastBurn, exp_alerts: [] }
+      - { eval_time: 30m, alertname: CheckoutLatencyFastBurn, exp_alerts: [] }
+      - { eval_time: 30m, alertname: CheckoutNoTraffic, exp_alerts: [] }
+    promql_expr_test:
+      - { expr: 'sli:checkout_error_ratio:rate5m', eval_time: 20m, exp_samples: [{ labels: '{__name__="sli:checkout_error_ratio:rate5m"}', value: 0 }] }
+
+  # 2. 50 % of checkout requests fail -> availability fast burn pages.
+  - name: availability-fast-burn
+    interval: 1m
+    input_series:
+      - { series: 'app_requests_total{service="gateway",route="/api/checkout",status_code="200"}', values: "0+300x40" }
+      - { series: 'app_requests_total{service="gateway",route="/api/checkout",status_code="502"}', values: "0+300x40" }
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: CheckoutAvailabilityFastBurn
+        exp_alerts:
+          - exp_labels: { severity: page, slo: checkout-availability }
+            exp_annotations:
+              summary: "Checkout is burning its availability error budget >14.4x too fast"
+              description: "1h error ratio 50%. Budget allows 0.1 %."
+              runbook_url: "docs/RUNBOOK.md#checkoutavailabilityfastburn"
+    promql_expr_test:
+      - { expr: 'sli:checkout_error_ratio:rate5m', eval_time: 10m, exp_samples: [{ labels: '{__name__="sli:checkout_error_ratio:rate5m"}', value: 0.5 }] }
+
+  # 3. 90 % of requests slower than 300 ms -> latency fast burn pages and p95 warning fires.
+  - name: latency-fast-burn
+    interval: 1m
+    input_series:
+      - { series: 'app_request_duration_seconds_count{service="gateway",route="/api/checkout"}', values: "0+600x40" }
+      - { series: 'app_request_duration_seconds_bucket{service="gateway",route="/api/checkout",le="0.3"}', values: "0+60x40" }
+      - { series: 'app_request_duration_seconds_bucket{service="gateway",route="/api/checkout",le="0.5"}', values: "0+300x40" }
+      - { series: 'app_request_duration_seconds_bucket{service="gateway",route="/api/checkout",le="+Inf"}', values: "0+600x40" }
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: CheckoutLatencyFastBurn
+        exp_alerts:
+          - exp_labels: { severity: page, slo: checkout-latency }
+            exp_annotations:
+              summary: "Too many checkouts slower than 300 ms (fast burn)"
+              description: "90% of requests over 300 ms in the last hour."
+              runbook_url: "docs/RUNBOOK.md#checkoutlatencyfastburn"
+
+  # 4. Total outage: no samples at all -> NoTraffic pages.
+  - name: no-traffic
+    interval: 1m
+    input_series:
+      - { series: 'up{job="prometheus"}', values: "1+0x20" }
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: CheckoutNoTraffic
+        exp_alerts:
+          - exp_labels: { severity: page, slo: checkout-availability }
+            exp_annotations:
+              summary: "Gateway is serving no requests"
+              runbook_url: "docs/RUNBOOK.md#checkoutnotraffic"
