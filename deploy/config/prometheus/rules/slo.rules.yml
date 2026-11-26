@@ -1,0 +1,30 @@
+# SLIs for the checkout journey (gateway POST /api/checkout)
+#   Availability SLO: 99.9 % of requests are not 5xx      -> error budget 0.001
+#   Latency SLO:      99.9 % of requests finish < 300 ms  -> slow budget  0.001
+# Raw series (OpenTelemetry -> Collector -> Prometheus):
+#   app_requests_total{service,route,method,status_code}
+#   app_request_duration_seconds_{bucket,count,sum}{...}
+groups:
+  - name: slo-checkout-sli
+    interval: 5s
+    rules:
+      - record: "sli:checkout_requests:rate5m"
+        expr: 'sum(rate(app_requests_total{service="gateway",route="/api/checkout"}[5m]))'
+      - record: "sli:checkout_error_ratio:rate5m"
+        expr: '(sum(rate(app_requests_total{service="gateway",route="/api/checkout",status_code=~"5.."}[5m])) or vector(0)) / sum(rate(app_requests_total{service="gateway",route="/api/checkout"}[5m]))'
+      - record: "sli:checkout_error_ratio:rate30m"
+        expr: '(sum(rate(app_requests_total{service="gateway",route="/api/checkout",status_code=~"5.."}[30m])) or vector(0)) / sum(rate(app_requests_total{service="gateway",route="/api/checkout"}[30m]))'
+      - record: "sli:checkout_error_ratio:rate1h"
+        expr: '(sum(rate(app_requests_total{service="gateway",route="/api/checkout",status_code=~"5.."}[1h])) or vector(0)) / sum(rate(app_requests_total{service="gateway",route="/api/checkout"}[1h]))'
+      - record: "sli:checkout_error_ratio:rate6h"
+        expr: '(sum(rate(app_requests_total{service="gateway",route="/api/checkout",status_code=~"5.."}[6h])) or vector(0)) / sum(rate(app_requests_total{service="gateway",route="/api/checkout"}[6h]))'
+      - record: "sli:checkout_slow_ratio:rate5m"
+        expr: '1 - (sum(rate(app_request_duration_seconds_bucket{service="gateway",route="/api/checkout",le="0.3"}[5m])) / sum(rate(app_request_duration_seconds_count{service="gateway",route="/api/checkout"}[5m])))'
+      - record: "sli:checkout_slow_ratio:rate30m"
+        expr: '1 - (sum(rate(app_request_duration_seconds_bucket{service="gateway",route="/api/checkout",le="0.3"}[30m])) / sum(rate(app_request_duration_seconds_count{service="gateway",route="/api/checkout"}[30m])))'
+      - record: "sli:checkout_slow_ratio:rate1h"
+        expr: '1 - (sum(rate(app_request_duration_seconds_bucket{service="gateway",route="/api/checkout",le="0.3"}[1h])) / sum(rate(app_request_duration_seconds_count{service="gateway",route="/api/checkout"}[1h])))'
+      - record: "sli:checkout_slow_ratio:rate6h"
+        expr: '1 - (sum(rate(app_request_duration_seconds_bucket{service="gateway",route="/api/checkout",le="0.3"}[6h])) / sum(rate(app_request_duration_seconds_count{service="gateway",route="/api/checkout"}[6h])))'
+      - record: "sli:checkout_latency_p95:rate5m"
+        expr: 'histogram_quantile(0.95, sum by (le) (rate(app_request_duration_seconds_bucket{service="gateway",route="/api/checkout"}[5m])))'

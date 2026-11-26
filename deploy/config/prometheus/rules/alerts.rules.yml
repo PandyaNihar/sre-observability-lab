@@ -1,0 +1,60 @@
+# Multi-window, multi-burn-rate alerts (Google SRE Workbook ch. 5). Budget = 0.001 (99.9 %).
+#   page   : 14.4x burn over 1h AND 5m  (2 % of a 30-day budget gone in 1 h)
+#   ticket :  6x   burn over 6h AND 30m (5 % of a 30-day budget gone in 6 h)
+groups:
+  - name: slo-burn-alerts
+    rules:
+      - alert: CheckoutAvailabilityFastBurn
+        expr: sli:checkout_error_ratio:rate1h > (14.4 * 0.001) and sli:checkout_error_ratio:rate5m > (14.4 * 0.001)
+        for: 1m
+        labels: { severity: page, slo: checkout-availability }
+        annotations:
+          summary: "Checkout is burning its availability error budget >14.4x too fast"
+          description: "1h error ratio {{ $value | humanizePercentage }}. Budget allows 0.1 %."
+          runbook_url: "docs/RUNBOOK.md#checkoutavailabilityfastburn"
+      - alert: CheckoutAvailabilitySlowBurn
+        expr: sli:checkout_error_ratio:rate6h > (6 * 0.001) and sli:checkout_error_ratio:rate30m > (6 * 0.001)
+        for: 5m
+        labels: { severity: ticket, slo: checkout-availability }
+        annotations:
+          summary: "Checkout availability budget burning 6x too fast"
+          runbook_url: "docs/RUNBOOK.md#checkoutavailabilityslowburn"
+      - alert: CheckoutLatencyFastBurn
+        expr: sli:checkout_slow_ratio:rate1h > (14.4 * 0.001) and sli:checkout_slow_ratio:rate5m > (14.4 * 0.001)
+        for: 1m
+        labels: { severity: page, slo: checkout-latency }
+        annotations:
+          summary: "Too many checkouts slower than 300 ms (fast burn)"
+          description: "{{ $value | humanizePercentage }} of requests over 300 ms in the last hour."
+          runbook_url: "docs/RUNBOOK.md#checkoutlatencyfastburn"
+      - alert: CheckoutLatencySlowBurn
+        expr: sli:checkout_slow_ratio:rate6h > (6 * 0.001) and sli:checkout_slow_ratio:rate30m > (6 * 0.001)
+        for: 5m
+        labels: { severity: ticket, slo: checkout-latency }
+        annotations:
+          summary: "Checkout latency budget burning 6x too fast"
+          runbook_url: "docs/RUNBOOK.md#checkoutlatencyslowburn"
+  - name: symptom-alerts
+    rules:
+      - alert: CheckoutP95LatencyHigh
+        expr: sli:checkout_latency_p95:rate5m > 0.3
+        for: 1m
+        labels: { severity: warning, slo: checkout-latency }
+        annotations:
+          summary: "Checkout p95 latency above 300 ms"
+          description: "p95 = {{ $value | humanizeDuration }}"
+          runbook_url: "docs/RUNBOOK.md#checkoutp95latencyhigh"
+      - alert: CheckoutNoTraffic
+        expr: (sum(rate(app_requests_total{service="gateway"}[2m])) or vector(0)) == 0
+        for: 2m
+        labels: { severity: page, slo: checkout-availability }
+        annotations:
+          summary: "Gateway is serving no requests"
+          runbook_url: "docs/RUNBOOK.md#checkoutnotraffic"
+      - alert: TelemetryPipelineDown
+        expr: up{job=~"otel-collector.*"} == 0
+        for: 1m
+        labels: { severity: ticket, slo: observability }
+        annotations:
+          summary: "OpenTelemetry Collector not scrapeable - dashboards will go stale"
+          runbook_url: "docs/RUNBOOK.md#telemetrypipelinedown"
