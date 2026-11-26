@@ -1,0 +1,12 @@
+{
+  "requests": 500,
+  "duration_s": 25.4,
+  "target_rps": 20.0,
+  "error_ratio": 0.0,
+  "availability": 1.0,
+  "p50_ms": 445.6,
+  "p95_ms": 462.8,
+  "p99_ms": 476.8,
+  "mean_ms": 443.3,
+  "fraction_under_300ms": 0.0
+}
