@@ -1,0 +1,24 @@
+# Single gateway collector: apps speak OTLP to it, it fans out to the three backends.
+receivers:
+  otlp:
+    protocols:
+      http: { endpoint: 0.0.0.0:4318 }
+      grpc: { endpoint: 0.0.0.0:4317 }
+processors:
+  memory_limiter: { check_interval: 1s, limit_mib: 256 }
+  batch: {}
+exporters:
+  otlp/tempo:                       # traces  -> Tempo
+    endpoint: tempo:4317
+    tls: { insecure: true }
+  prometheus:                       # metrics -> scraped by Prometheus on :8889
+    endpoint: 0.0.0.0:8889
+  otlphttp/loki:                    # logs    -> Loki native OTLP endpoint
+    endpoint: http://loki:3100/otlp
+service:
+  telemetry:
+    metrics: { address: 0.0.0.0:8888 }   # collector self-metrics
+  pipelines:
+    traces:  { receivers: [otlp], processors: [memory_limiter, batch], exporters: [otlp/tempo] }
+    metrics: { receivers: [otlp], processors: [memory_limiter, batch], exporters: [prometheus] }
+    logs:    { receivers: [otlp], processors: [memory_limiter, batch], exporters: [otlphttp/loki] }
