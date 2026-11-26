@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 560" font-family="Helvetica,Arial,sans-serif" font-size="13">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#555"/></marker>
+    <style>.b{fill:#fff;stroke:#444;stroke-width:1.5;rx:8}.t{font-weight:bold}.s{font-size:11px;fill:#555}.l{stroke:#555;stroke-width:1.5;fill:none;marker-end:url(#a)}</style>
+  </defs>
+  <rect width="960" height="560" fill="#fafafa"/>
+  <text x="480" y="26" text-anchor="middle" font-size="18" class="t">SRE Observability &amp; Incident Lab - Architecture</text>
+
+  <!-- app -->
+  <rect x="20" y="50" width="400" height="190" rx="10" fill="#eaf3ff" stroke="#3b73b9" stroke-width="2"/>
+  <text x="32" y="70" class="t" fill="#1f4f8f">Demo application (namespace shop) - OTel SDK in every service</text>
+  <rect class="b" x="40" y="130" width="100" height="56"/><text x="90" y="154" text-anchor="middle" class="t">gateway</text><text x="90" y="171" text-anchor="middle" class="s">/api/checkout</text>
+  <rect class="b" x="170" y="130" width="100" height="56"/><text x="220" y="154" text-anchor="middle" class="t">orders</text><text x="220" y="171" text-anchor="middle" class="s">/orders</text>
+  <rect class="b" x="300" y="130" width="100" height="56"/><text x="350" y="154" text-anchor="middle" class="t">inventory</text><text x="350" y="171" text-anchor="middle" class="s">/reserve /stock</text>
+  <path class="l" d="M140 158H168"/><path class="l" d="M270 158H298"/>
+  <rect class="b" x="40" y="82" width="100" height="32" fill="#fff6d6"/><text x="90" y="103" text-anchor="middle">loadgen</text>
+  <path class="l" d="M90 114V128"/>
+  <text x="220" y="215" text-anchor="middle" class="s">W3C traceparent propagated gateway -> orders -> inventory</text>
+  <!-- chaos -->
+  <rect class="b" x="20" y="280" width="160" height="56" fill="#ffe3e3" stroke="#c0392b"/><text x="100" y="304" text-anchor="middle" class="t">Chaos Mesh</text><text x="100" y="322" text-anchor="middle" class="s">pod-kill, net delay, stress</text>
+  <path class="l" d="M100 280V244" stroke="#c0392b" stroke-dasharray="5 4"/>
+  <!-- collector -->
+  <rect class="b" x="470" y="110" width="150" height="90" fill="#f0e8ff" stroke="#6c4fb0" stroke-width="2"/>
+  <text x="545" y="140" text-anchor="middle" class="t">OpenTelemetry</text><text x="545" y="157" text-anchor="middle" class="t">Collector</text><text x="545" y="180" text-anchor="middle" class="s">OTLP :4318 in</text>
+  <path class="l" d="M420 158H468"/>
+  <text x="444" y="148" text-anchor="middle" class="s">OTLP</text>
+  <!-- backends -->
+  <rect class="b" x="690" y="60" width="130" height="50"/><text x="755" y="82" text-anchor="middle" class="t">Tempo</text><text x="755" y="99" text-anchor="middle" class="s">traces</text>
+  <rect class="b" x="690" y="125" width="130" height="50"/><text x="755" y="147" text-anchor="middle" class="t">Loki</text><text x="755" y="164" text-anchor="middle" class="s">logs (with trace_id)</text>
+  <rect class="b" x="690" y="190" width="130" height="50"/><text x="755" y="212" text-anchor="middle" class="t">Prometheus</text><text x="755" y="229" text-anchor="middle" class="s">metrics + SLO rules</text>
+  <path class="l" d="M620 125L688 90"/><text x="640" y="100" class="s">traces</text>
+  <path class="l" d="M620 150H688"/><text x="640" y="144" class="s">logs</text>
+  <path class="l" d="M688 215L640 198" /><text x="676" y="256" class="s" text-anchor="end">scrape :8889</text>
+  <!-- alertmanager -->
+  <rect class="b" x="690" y="290" width="130" height="50"/><text x="755" y="312" text-anchor="middle" class="t">Alertmanager</text><text x="755" y="329" text-anchor="middle" class="s">route / group / inhibit</text>
+  <path class="l" d="M755 240V288"/><text x="765" y="269" class="s">burn-rate alerts</text>
+  <rect class="b" x="860" y="280" width="90" height="32"/><text x="905" y="301" text-anchor="middle">Slack</text>
+  <rect class="b" x="860" y="320" width="90" height="32"/><text x="905" y="341" text-anchor="middle">Email</text>
+  <rect class="b" x="860" y="360" width="90" height="32" fill="#eee"/><text x="905" y="381" text-anchor="middle">alert-sink</text>
+  <path class="l" d="M820 308L858 296"/><path class="l" d="M820 318L858 336"/><path class="l" d="M820 332L858 376"/>
+  <!-- grafana -->
+  <rect x="470" y="420" width="350" height="110" rx="10" fill="#e8f7ec" stroke="#2e8b57" stroke-width="2"/>
+  <text x="645" y="446" text-anchor="middle" class="t" fill="#1d6b3f">Grafana (single pane of glass)</text>
+  <text x="645" y="468" text-anchor="middle" class="s">Dashboard 1: RED per service + logs + error traces</text>
+  <text x="645" y="486" text-anchor="middle" class="s">Dashboard 2: Checkout SLO, error budget, burn rates</text>
+  <text x="645" y="504" text-anchor="middle" class="s">Log line -> trace (derived field)  |  span -> logs</text>
+  <path class="l" d="M755 418V352" stroke-dasharray="4 3"/><text x="745" y="392" class="s" text-anchor="end">Grafana queries all backends</text>
+  <text x="48" y="400" class="s">SLO: 99.9 % of /api/checkout not 5xx; 99.9 % &lt; 300 ms</text>
+  <text x="48" y="418" class="s">Fault injection also available in-app: POST /admin/fault</text>
+  <text x="48" y="436" class="s">Runs on docker-compose (local) or kind (Chaos Mesh)</text>
+</svg>
