@@ -1,0 +1,12 @@
+# EXPERIMENT 2 - add 400 ms (+/-50) latency to packets leaving inventory pods for 5 minutes.
+# Expected: checkout p95 > 300 ms -> CheckoutP95LatencyHigh, then CheckoutLatencyFastBurn pages.
+apiVersion: chaos-mesh.org/v1alpha1
+kind: NetworkChaos
+metadata: { name: inventory-latency, namespace: shop }
+spec:
+  action: delay
+  mode: all
+  selector: { namespaces: [shop], labelSelectors: { app: inventory } }
+  direction: to
+  delay: { latency: "400ms", jitter: "50ms", correlation: "50" }
+  duration: "5m"

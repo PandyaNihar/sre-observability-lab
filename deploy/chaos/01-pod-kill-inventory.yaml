@@ -1,0 +1,14 @@
+# EXPERIMENT 1 - kill every inventory pod every 60 s (simulates a crash loop / bad deploy).
+# Hypothesis: with 2 replicas + readiness probes, checkout error ratio stays < 0.1 % ... or does it? Find out.
+apiVersion: chaos-mesh.org/v1alpha1
+kind: Schedule
+metadata: { name: kill-inventory, namespace: shop }
+spec:
+  schedule: "@every 60s"
+  historyLimit: 5
+  concurrencyPolicy: Forbid
+  type: PodChaos
+  podChaos:
+    action: pod-kill
+    mode: all
+    selector: { namespaces: [shop], labelSelectors: { app: inventory } }

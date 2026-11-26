@@ -1,0 +1,10 @@
+# EXPERIMENT 3 - make all orders pods unavailable (container paused, not deleted) for 2 minutes.
+# Expected: gateway 502s -> CheckoutAvailabilityFastBurn pages. Compare with experiment 1: why is the signature different?
+apiVersion: chaos-mesh.org/v1alpha1
+kind: PodChaos
+metadata: { name: orders-failure, namespace: shop }
+spec:
+  action: pod-failure
+  mode: all
+  selector: { namespaces: [shop], labelSelectors: { app: orders } }
+  duration: "2m"

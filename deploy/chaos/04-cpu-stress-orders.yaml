@@ -1,0 +1,9 @@
+# EXPERIMENT 4 (stretch) - CPU stress on one orders pod for 5 minutes: partial degradation, hardest to diagnose.
+apiVersion: chaos-mesh.org/v1alpha1
+kind: StressChaos
+metadata: { name: orders-cpu, namespace: shop }
+spec:
+  mode: one
+  selector: { namespaces: [shop], labelSelectors: { app: orders } }
+  stressors: { cpu: { workers: 2, load: 90 } }
+  duration: "5m"
