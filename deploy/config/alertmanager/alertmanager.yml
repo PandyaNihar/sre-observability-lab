@@ -1,0 +1,20 @@
+# Default: webhooks to the bundled alert-sink so the demo works with zero credentials.
+# For Slack / email use alertmanager.slack-email.example.yml (see docs/RUNBOOK.md).
+route:
+  receiver: sink-default
+  group_by: [alertname, slo]
+  group_wait: 10s
+  group_interval: 1m
+  repeat_interval: 30m
+  routes:
+    - matchers: [severity="page"]
+      receiver: sink-page
+receivers:
+  - name: sink-default
+    webhook_configs: [{ url: "http://alert-sink:5001/default", send_resolved: true }]
+  - name: sink-page
+    webhook_configs: [{ url: "http://alert-sink:5001/page", send_resolved: true }]
+inhibit_rules:
+  - source_matchers: [severity="page"]     # a page mutes lesser alerts of the same SLO
+    target_matchers: [severity=~"ticket|warning"]
+    equal: [slo]

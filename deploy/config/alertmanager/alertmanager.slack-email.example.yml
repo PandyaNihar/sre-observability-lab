@@ -1,0 +1,29 @@
+# Copy over alertmanager.yml and restart Alertmanager. NEVER commit real secrets.
+global:
+  slack_api_url: "https://hooks.slack.com/services/T000/B000/XXXXXXXX"   # <- your incoming webhook
+  smtp_smarthost: "smtp.gmail.com:587"
+  smtp_from: "alerts@example.com"
+  smtp_auth_username: "alerts@example.com"
+  smtp_auth_password: "APP_PASSWORD"
+route:
+  receiver: slack-ticket
+  group_by: [alertname, slo]
+  routes:
+    - matchers: [severity="page"]
+      receiver: oncall-page
+receivers:
+  - name: slack-ticket
+    slack_configs:
+      - channel: "#sre-alerts"
+        send_resolved: true
+        title: "[{{ .Status | toUpper }}] {{ .CommonLabels.alertname }}"
+        text: "{{ range .Alerts }}{{ .Annotations.summary }}\nRunbook: {{ .Annotations.runbook_url }}\n{{ end }}"
+  - name: oncall-page
+    slack_configs:
+      - channel: "#sre-oncall"
+        send_resolved: true
+        title: ":rotating_light: [{{ .Status | toUpper }}] {{ .CommonLabels.alertname }}"
+        text: "{{ range .Alerts }}{{ .Annotations.summary }}\n{{ .Annotations.description }}\n{{ end }}"
+    email_configs:
+      - to: "oncall@example.com"
+        send_resolved: true
