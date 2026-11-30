@@ -72,7 +72,7 @@
       "options": {},
       "targets": [
         {
-          "expr": "sum by (service) (rate(app_requests_total{status_code=~\"5..\"}[1m])) / sum by (service) (rate(app_requests_total[1m]))",
+          "expr": "(sum by (service) (rate(app_requests_total{status_code=~\"5..\"}[5m])) or sum by (service) (rate(app_requests_total[5m])) * 0) / sum by (service) (rate(app_requests_total[5m]))",
           "legendFormat": "{{service}}",
           "datasource": {
             "type": "prometheus",

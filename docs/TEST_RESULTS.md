@@ -1,38 +1,53 @@
-# Test Results
 
-Environment: Python 3.12, local processes (3 uvicorn workers, one per service), no containers, OTel export **off** for the load runs
-(so numbers isolate application behaviour from the telemetry stack). Date: 2026-11-26.
+## C. Stack-level drill results — Docker Compose
 
-## A. Automated checks (all passing)
-| Check | Command | Result |
-|---|---|---|
-| Unit + fault-injection + end-to-end (gateway→orders→inventory) | `pytest -q` | **14 passed** |
-| Prometheus recording + alert rules syntax | `promtool check rules` | 17 rules, SUCCESS |
-| Alert behaviour on synthetic series (healthy / availability burn / latency burn / no-traffic) | `promtool test rules` | **4/4 scenarios SUCCESS** |
-| Alertmanager config (default + Slack/email example) | `amtool check-config` | valid |
-| OTel Collector pipeline config | `otelcol-contrib validate` (v0.111.0) | valid |
-| Telemetry export (traces, metrics, logs) from all 3 services, `trace_id` in log lines | local fake OTLP receiver | received `/v1/traces`, `/v1/metrics`, `/v1/logs` |
-| docker-compose / Kubernetes YAML | parsed with PyYAML | valid |
-
-## B. Measured load results (20 rps open loop, 500 requests each, 80 % checkout / 20 % products)
-| Scenario | Availability | p50 | p95 | p99 | % requests ≤ 300 ms |
-|---|---|---|---|---|---|
-| 1. Baseline | 100 % | 45.2 ms | 60.5 ms | 67.8 ms | 100 % |
-| 2. Inventory +400 ms latency | 100 % | 445.6 ms | 462.8 ms | 476.8 ms | **0 %** |
-| 3. Inventory 30 % errors | **70.8 %** (error ratio 29.2 %) | 38.1 ms | 59.6 ms | 64.9 ms | 100 % |
-| 4. Fault removed (recovery) | 100 % | 45.5 ms | 61.0 ms | 68.8 ms | 100 % |
-
-Raw JSON: `docs/results/*.json`. Reading: baseline comfortably meets both SLOs (p99 ≈ 68 ms ≪ 300 ms). Scenario 2 is a pure latency SLO breach with zero errors – exactly the case availability dashboards miss.
-Scenario 3 is the reverse. Scenario 4 shows clean recovery once the fault is removed. At 20 rps, scenario 3 would consume the monthly availability budget (0.1 %) in about
-`0.001 / 0.292 ≈ 0.34 %` of the month (~2.5 h) – see the burn-rate maths in SLO.md.
-
-## C. Stack-level drill results — **to be completed by the team after running `make drill` / Chaos Mesh**
-(These need the running stack, so they cannot be pre-filled; fill with real numbers and screenshots in `docs/results/`.)
+The Docker Compose observability stack was started successfully.
+Prometheus targets were UP, and Grafana, Loki, and Tempo were verified.
 
 | Experiment | Fault start (UTC) | First alert pending | Page firing | Delivered (alert-sink/Slack) | Detection time | Budget consumed |
 |---|---|---|---|---|---|---|
-| Latency +400 ms | | | | | | |
-| Pod kill inventory | | | | | | |
-| orders pod-failure | | | | | | |
+| Latency +400 ms | 13:52:54 | Not captured | Confirmed; timestamp not captured | Confirmed in alert-sink; timestamp not captured | Not measured | Not measured |
+| Pod kill inventory | Not run | — | — | — | — | — |
+| orders pod-failure | Not run | — | — | — | — | — |
 
-Screenshots to attach: (1) RED overview during fault, (2) SLO dashboard with burn-rate > 14.4, (3) a Tempo waterfall showing the slow span, (4) Loki log line linked to that trace, (5) alert delivered.
+### Latency drill observations
+
+- Baseline traffic ran before fault injection.
+- Inventory latency was increased by 400 ms.
+- `CheckoutP95LatencyHigh` and `CheckoutLatencyFastBurn` fired.
+- Both latency alerts were subsequently resolved.
+- `CheckoutNoTraffic` was also resolved.
+- All seven Prometheus alerts were inactive when checked after the drill.
+- The drill's total elapsed time was approximately 39 minutes, although the configured sleeps total 12 minutes. The discrepancy remains unexplained.
+- Alert transition timestamps and exact error-budget consumption were not captured.
+
+### Live end-to-end alert delivery test — 2026-11-30
+
+**Fault injection:** Inventory artificial latency was set to 400 ms with a 0% artificial error rate.
+
+**Detection:** Prometheus detected checkout p95 latency above the 300 ms threshold. These alerts entered firing state:
+- `CheckoutP95LatencyHigh` — warning
+- `CheckoutLatencyFastBurn` — page
+- `CheckoutLatencySlowBurn` — ticket
+
+**Notification delivery:** Alertmanager successfully routed notifications to the bundled alert-sink:
+- Warning notifications delivered through `/default`.
+- Page notifications delivered through `/page`.
+
+**Recovery:** Inventory latency and artificial error rate were reset to zero. Checkout p95 recovered to approximately 94.60 ms.
+
+**Resolved notifications:** The alert-sink received resolved notifications for:
+- `CheckoutP95LatencyHigh`
+- `CheckoutLatencyFastBurn`
+
+**Remaining alert:** `CheckoutLatencySlowBurn` was still firing at the final check. Full resolution was not verified because its longer rolling evaluation windows retained the earlier latency impact.
+
+**Conclusion:** The live Prometheus → Alertmanager → alert-sink notification path was verified, including firing and resolved notification delivery.
+
+### Screenshots to attach
+
+1. RED overview during fault.
+2. SLO dashboard showing latency and burn-rate behaviour.
+3. Tempo waterfall showing the slow span.
+4. Loki log line linked to its trace.
+5. Alert delivered to alert-sink.

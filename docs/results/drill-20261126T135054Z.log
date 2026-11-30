@@ -1,0 +1,11 @@
+13:50:54Z  DRILL START - baseline traffic (loadgen container keeps 10 rps running)
+13:52:54Z  FAULT INJECTED - inventory +400 ms latency (checkout SLO threshold is 300 ms)
+13:59:55Z  FAULT REMOVED - latency back to normal
+14:38:59Z  DRILL END. Now check: when did Prometheus alerts go Pending/Firing? when did alert-sink print them? (curl localhost:5001)
+[
+  "[RESOLVED] CheckoutNoTraffic severity=page via /page :: Gateway is serving no requests",
+  "[FIRING] CheckoutP95LatencyHigh severity=warning via /default :: Checkout p95 latency above 300 ms",
+  "[FIRING] CheckoutLatencyFastBurn severity=page via /page :: Too many checkouts slower than 300 ms (fast burn)",
+  "[RESOLVED] CheckoutP95LatencyHigh severity=warning via /default :: Checkout p95 latency above 300 ms",
+  "[RESOLVED] CheckoutLatencyFastBurn severity=page via /page :: Too many checkouts slower than 300 ms (fast burn)"
+]
